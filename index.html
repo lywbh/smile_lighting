@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smile Lighting</title>
+    <style>
+      :root {
+        --bg-start: #0f1226;
+        --bg-end: #05070f;
+        --lamp-color: #8b93a7;
+        --lamp-glow: rgba(139, 147, 167, 0.16);
+        --lamp-core: rgba(255, 248, 210, 0.18);
+        --text-main: #f6f7fb;
+        --text-subtle: rgba(246, 247, 251, 0.72);
+        --panel-border: rgba(255, 255, 255, 0.08);
+        --panel-bg: rgba(255, 255, 255, 0.05);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", sans-serif;
+        background:
+          radial-gradient(circle at center, var(--lamp-glow) 0, transparent 32%),
+          linear-gradient(180deg, var(--bg-start), var(--bg-end));
+        color: var(--text-main);
+      }
+
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      .scene {
+        width: min(100vw, 640px);
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        position: relative;
+      }
+
+      .panel {
+        position: absolute;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(calc(100vw - 32px), 420px);
+        padding: 14px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--panel-border);
+        background: var(--panel-bg);
+        backdrop-filter: blur(18px);
+        text-align: center;
+      }
+
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .subtitle {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--text-subtle);
+      }
+
+      .lamp-button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        position: relative;
+        width: min(76vw, 320px);
+        aspect-ratio: 4 / 5;
+        display: grid;
+        place-items: center;
+      }
+
+      .lamp-button:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.6);
+        outline-offset: 10px;
+        border-radius: 40px;
+      }
+
+      .lamp-button::before {
+        content: "";
+        position: absolute;
+        inset: 18% 8%;
+        background: radial-gradient(circle, var(--lamp-glow) 0, transparent 62%);
+        filter: blur(16px);
+        transition: opacity 180ms ease, transform 180ms ease;
+        opacity: 0.95;
+        transform: scale(1);
+      }
+
+      .lamp-button:hover::before {
+        transform: scale(1.04);
+      }
+
+      .lamp {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.38));
+      }
+
+      .shade,
+      .bulb,
+      .glow,
+      .stand,
+      .base {
+        transition: fill 180ms ease, opacity 180ms ease, transform 180ms ease;
+      }
+
+      .glow {
+        fill: var(--lamp-glow);
+      }
+
+      .shade {
+        fill: var(--lamp-color);
+      }
+
+      .bulb {
+        fill: var(--lamp-core);
+      }
+
+      .stand,
+      .base {
+        fill: #d8dbe8;
+      }
+
+      .caption {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(calc(100vw - 32px), 420px);
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-subtle);
+        line-height: 1.6;
+      }
+
+      .state-tag {
+        margin-top: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--text-subtle);
+        border: 1px solid var(--panel-border);
+      }
+
+      .state-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--lamp-color);
+        box-shadow: 0 0 10px var(--lamp-glow);
+      }
+
+      .video-feed {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      body.is-loading {
+        --lamp-color: #ffd37a;
+        --lamp-glow: rgba(255, 211, 122, 0.28);
+        --lamp-core: rgba(255, 241, 191, 0.82);
+      }
+
+      body.is-happy {
+        --lamp-color: #52ee86;
+        --lamp-glow: rgba(82, 238, 134, 0.34);
+        --lamp-core: rgba(181, 255, 205, 0.94);
+      }
+
+      body.is-sad {
+        --lamp-color: #5ba8ff;
+        --lamp-glow: rgba(91, 168, 255, 0.34);
+        --lamp-core: rgba(185, 221, 255, 0.94);
+      }
+
+      body.is-error {
+        --lamp-color: #ff8f8f;
+        --lamp-glow: rgba(255, 143, 143, 0.28);
+        --lamp-core: rgba(255, 215, 215, 0.92);
+      }
+
+      body.is-neutral {
+        --lamp-color: #f8fbff;
+        --lamp-glow: rgba(248, 251, 255, 0.34);
+        --lamp-core: rgba(255, 255, 255, 0.97);
+      }
+
+      body.is-angry {
+        --lamp-color: #ff5252;
+        --lamp-glow: rgba(255, 82, 82, 0.34);
+        --lamp-core: rgba(255, 197, 197, 0.94);
+      }
+
+      body.is-surprise {
+        --lamp-color: #ffd84d;
+        --lamp-glow: rgba(255, 216, 77, 0.34);
+        --lamp-core: rgba(255, 245, 191, 0.96);
+      }
+
+      body.is-fear {
+        --lamp-color: #9b6cff;
+        --lamp-glow: rgba(155, 108, 255, 0.34);
+        --lamp-core: rgba(223, 205, 255, 0.94);
+      }
+
+      body.is-disgust {
+        --lamp-color: #151515;
+        --lamp-glow: rgba(21, 21, 21, 0.32);
+        --lamp-core: rgba(52, 52, 52, 0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="scene">
+      <section class="panel" aria-live="polite">
+        <div class="title">Smile Lighting</div>
+        <div class="subtitle" id="statusText">点击台灯，开启前置摄像头与表情识别</div>
+        <div class="state-tag">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="emotionText">当前状态：待机</span>
+        </div>
+      </section>
+
+      <button class="lamp-button" id="lampButton" type="button" aria-label="点击开启摄像头">
+        <svg class="lamp" viewBox="0 0 320 400" role="img" aria-hidden="true">
+          <ellipse class="glow" cx="160" cy="145" rx="110" ry="95" />
+          <path
+            class="shade"
+            d="M82 108C82 88 98 72 118 72H202C222 72 238 88 238 108L256 190H64L82 108Z"
+          />
+          <rect class="bulb" x="132" y="138" width="56" height="52" rx="24" />
+          <rect class="stand" x="152" y="188" width="16" height="122" rx="8" />
+          <path class="stand" d="M160 308C160 308 116 314 92 334L104 346C126 330 160 326 160 326Z" />
+          <rect class="base" x="82" y="338" width="156" height="18" rx="9" />
+          <ellipse class="base" cx="160" cy="356" rx="92" ry="14" opacity="0.8" />
+        </svg>
+      </button>
+
+      <p class="caption">
+        7 种情绪对应 7 种灯光，再次点击台灯可关闭摄像头。
+      </p>
+
+      <video id="camera" class="video-feed" autoplay muted playsinline></video>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/dist/human.js"></script>
+    <script>
+      const lampButton = document.getElementById("lampButton");
+      const video = document.getElementById("camera");
+      const statusText = document.getElementById("statusText");
+      const emotionText = document.getElementById("emotionText");
+      const body = document.body;
+
+      const human = new Human.Human({
+        backend: "webgl",
+        modelBasePath: "https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.6/models/",
+        cacheSensitivity: 0.74,
+        face: {
+          enabled: true,
+          detector: { enabled: true, maxDetected: 1, minConfidence: 0.3 },
+          emotion: { enabled: true, minConfidence: 0.2 },
+          mesh: { enabled: false },
+          iris: { enabled: false },
+          description: { enabled: false },
+          antispoof: { enabled: false },
+          liveness: { enabled: false },
+          attention: { enabled: false },
+        },
+        body: { enabled: false },
+        hand: { enabled: false },
+        object: { enabled: false },
+        gesture: { enabled: false },
+        segmentation: { enabled: false },
+      });
+
+      let stream = null;
+      let isRunning = false;
+      let loopId = 0;
+      const recentStates = [];
+      const emotionRules = {
+        happy: { state: "happy", threshold: 0.55, label: "笑脸" },
+        sad: { state: "sad", threshold: 0.4, label: "sad" },
+        neutral: { state: "neutral", threshold: 0.45, label: "neutral" },
+        angry: { state: "angry", threshold: 0.35, label: "angry" },
+        surprise: { state: "surprise", threshold: 0.35, label: "surprise" },
+        fear: { state: "fear", threshold: 0.35, label: "fear" },
+        disgust: { state: "disgust", threshold: 0.35, label: "disgust" },
+      };
+
+      function setVisualState(state, detail) {
+        body.classList.remove(
+          "is-loading",
+          "is-happy",
+          "is-sad",
+          "is-error",
+          "is-neutral",
+          "is-angry",
+          "is-surprise",
+          "is-fear",
+          "is-disgust",
+        );
+
+        if (state === "loading") body.classList.add("is-loading");
+        if (state === "happy") body.classList.add("is-happy");
+        if (state === "sad") body.classList.add("is-sad");
+        if (state === "error") body.classList.add("is-error");
+        if (state === "neutral") body.classList.add("is-neutral");
+        if (state === "angry") body.classList.add("is-angry");
+        if (state === "surprise") body.classList.add("is-surprise");
+        if (state === "fear") body.classList.add("is-fear");
+        if (state === "disgust") body.classList.add("is-disgust");
+
+        const stateCopy = {
+          idle: "当前状态：待机",
+          loading: "当前状态：模型加载中",
+          off: "当前状态：未识别到稳定情绪",
+          happy: "当前状态：happy",
+          sad: "当前状态：sad",
+          neutral: "当前状态：neutral",
+          angry: "当前状态：angry",
+          surprise: "当前状态：surprise",
+          fear: "当前状态：fear",
+          disgust: "当前状态：disgust",
+          error: "当前状态：异常",
+        };
+
+        if (detail) {
+          statusText.textContent = detail;
+        }
+
+        emotionText.textContent = stateCopy[state] || stateCopy.idle;
+      }
+
+      function waitForVideoReady() {
+        if (video.readyState >= 2) return Promise.resolve();
+
+        return new Promise((resolve) => {
+          video.onloadeddata = () => resolve();
+        });
+      }
+
+      function topEmotion(emotions = []) {
+        if (!emotions.length) return null;
+        return [...emotions].sort((a, b) => b.score - a.score)[0];
+      }
+
+      function classifyEmotion(emotions) {
+        const best = topEmotion(emotions);
+        if (!best) return { state: "off", label: "未检测到人脸" };
+
+        const rule = emotionRules[best.emotion];
+        if (rule && best.score >= rule.threshold) {
+          return {
+            state: rule.state,
+            label: `识别到 ${rule.label}，置信度 ${Math.round(best.score * 100)}%`,
+          };
+        }
+
+        return {
+          state: "off",
+          label: `当前最接近 ${best.emotion}，置信度 ${Math.round(best.score * 100)}%`,
+        };
+      }
+
+      function smoothState(nextState) {
+        recentStates.push(nextState);
+        if (recentStates.length > 6) recentStates.shift();
+
+        const counter = recentStates.reduce((acc, item) => {
+          acc[item] = (acc[item] || 0) + 1;
+          return acc;
+        }, {});
+
+        return Object.entries(counter).sort((a, b) => b[1] - a[1])[0][0];
+      }
+
+      async function startCamera() {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setVisualState("error", "当前浏览器不支持摄像头访问");
+          return;
+        }
+
+        setVisualState("loading", "正在请求前置摄像头权限并加载模型");
+        lampButton.setAttribute("aria-label", "点击关闭摄像头");
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: "user",
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+          },
+        });
+
+        video.srcObject = stream;
+        await video.play();
+        await waitForVideoReady();
+        await human.load();
+        await human.warmup();
+
+        isRunning = true;
+        setVisualState("off", "摄像头已开启，请看向屏幕做表情");
+        detectLoop();
+      }
+
+      function stopCamera({ preserveUi = false } = {}) {
+        isRunning = false;
+        clearTimeout(loopId);
+        recentStates.length = 0;
+
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+          stream = null;
+        }
+
+        video.srcObject = null;
+        lampButton.setAttribute("aria-label", "点击开启摄像头");
+        if (!preserveUi) {
+          setVisualState("idle", "点击台灯，开启前置摄像头与表情识别");
+        }
+      }
+
+      async function detectLoop() {
+        if (!isRunning) return;
+
+        try {
+          const result = await human.detect(video);
+          const face = result.face?.[0];
+          const classified = classifyEmotion(face?.emotion);
+          const stableState = smoothState(classified.state);
+
+          setVisualState(stableState, face ? classified.label : "未检测到人脸，请靠近一点");
+        } catch (error) {
+          console.error(error);
+          setVisualState("error", "识别失败，请检查网络或刷新页面重试");
+          stopCamera({ preserveUi: true });
+          return;
+        }
+
+        loopId = window.setTimeout(detectLoop, 280);
+      }
+
+      lampButton.addEventListener("click", async () => {
+        if (isRunning || stream) {
+          stopCamera();
+          return;
+        }
+
+        try {
+          await startCamera();
+        } catch (error) {
+          console.error(error);
+          stopCamera();
+          setVisualState("error", "无法打开前置摄像头，请确认已授予权限并通过 localhost 访问");
+        }
+      });
+    </script>
+  </body>
+</html>
